@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LiteTV Browser</string>
+    <string name="search_hint">Nhập địa chỉ web hoặc từ khóa tìm kiếm...</string>
+    <string name="grab_hint">Đang giữ trang — dùng D-pad để kéo (nhả/bấm OK để thoát)</string>
+    <string name="home_tip">Mẹo: Khi đang lướt web, giữ phím OK để kéo trang bằng D-pad • Bấm Menu hoặc kéo lên mép trên để mở thanh công cụ</string>
+</resources>

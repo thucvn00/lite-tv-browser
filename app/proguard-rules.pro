@@ -1,0 +1,2 @@
+-keep class com.litetv.browser.** { *; }
+-dontwarn android.webkit.**
