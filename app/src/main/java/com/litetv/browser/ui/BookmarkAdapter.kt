@@ -28,14 +28,14 @@ class BookmarkAdapter(
         val item = items[position]
         val b = holder.binding
         b.tvBookmarkTitle.text = item.title
-        b.tvBookmarkUrl.text = item.url.removePrefix("https://").removePrefix("http://").removeSuffix("/")
+        b.tvBookmarkBrand.text = item.title
         b.tvBookmarkIcon.text = item.title.take(1).uppercase()
 
-        val circle = GradientDrawable().apply {
+        val badge = GradientDrawable().apply {
             shape = GradientDrawable.OVAL
             setColor(item.accentColor)
         }
-        b.tvBookmarkIcon.background = circle
+        b.tvBookmarkIcon.background = badge
 
         b.root.setOnClickListener { onClick(item) }
         b.root.setOnLongClickListener {
@@ -43,7 +43,8 @@ class BookmarkAdapter(
             true
         }
         b.root.setOnFocusChangeListener { v, hasFocus ->
-            val scale = if (hasFocus) 1.07f else 1.0f
+            b.cardSurface.isSelected = hasFocus
+            val scale = if (hasFocus) 1.06f else 1.0f
             v.animate().scaleX(scale).scaleY(scale).setDuration(120).start()
             v.elevation = if (hasFocus) 12f else 2f
         }

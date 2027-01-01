@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="tv_bg_start">#0B1120</color>
-    <color name="tv_bg_end">#111827</color>
-    <color name="tv_surface">#1E293B</color>
-    <color name="tv_surface_focused">#293952</color>
-    <color name="tv_accent">#38BDF8</color>
-    <color name="tv_accent_dark">#0284C7</color>
+    <color name="tv_bg_start">#161816</color>
+    <color name="tv_bg_end">#242622</color>
+    <color name="tv_sidebar_bg">#111311</color>
+    <color name="tv_surface">#2C2E2B</color>
+    <color name="tv_surface_focused">#3A3D38</color>
+    <color name="tv_accent">#22C55E</color>
+    <color name="tv_accent_dark">#16A34A</color>
     <color name="tv_text_primary">#F8FAFC</color>
-    <color name="tv_text_secondary">#94A3B8</color>
-    <color name="tv_toolbar_bg">#EE0F172A</color>
+    <color name="tv_text_secondary">#A1A1AA</color>
+    <color name="tv_toolbar_bg">#F0262626</color>
 </resources>

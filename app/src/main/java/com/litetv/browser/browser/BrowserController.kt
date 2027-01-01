@@ -28,6 +28,7 @@ class BrowserController(
         fun onPageFinished(url: String, title: String)
         fun onProgressChanged(progress: Int)
         fun onVideoStreamDetected(videoUrl: String)
+        fun onDownloadRequested(url: String, userAgent: String, contentDisposition: String?, mimeType: String?)
         fun onShowFullscreenVideo(view: View, callback: WebChromeClient.CustomViewCallback)
         fun onHideFullscreenVideo()
         fun onRenderProcessCrashed(lastUrl: String?)
@@ -49,8 +50,8 @@ class BrowserController(
             setSupportZoom(true)
             builtInZoomControls = false
             displayZoomControls = false
-            setSupportMultipleWindows(false) // Block aggressive popups & keep single WebView RAM low
-            javaScriptCanOpenWindowsAutomatically = false
+            setSupportMultipleWindows(false)
+            javaScriptCanOpenWindowsAutomatically = !prefs.blockPopupsEnabled
             mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
             cacheMode = if (prefs.incognitoMode) WebSettings.LOAD_NO_CACHE else WebSettings.LOAD_DEFAULT
             userAgentString = resolveUserAgent(prefs.desktopMode)
@@ -65,13 +66,20 @@ class BrowserController(
             webView.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, true)
         }
 
+        webView.setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
+            listener.onDownloadRequested(url, userAgent, contentDisposition, mimeType)
+        }
+
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val url = request.url?.toString() ?: return false
                 if (!url.startsWith("http://") && !url.startsWith("https://")) {
-                    return true // Ignore custom app intents like fb:// or intent:// on TV
+                    return true
                 }
                 if (prefs.adBlockEnabled && adBlocker.isAd(url)) {
+                    return true
+                }
+                if (prefs.blockPopupsEnabled && !request.hasGesture() && request.isRedirect && isCrossOrigin(currentUrl, url)) {
                     return true
                 }
                 return false
@@ -103,7 +111,6 @@ class BrowserController(
             }
 
             override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
-                // Critical for 2GB RAM Android 14 TV: recover gracefully instead of crashing the app
                 listener.onRenderProcessCrashed(currentUrl)
                 return true
             }
@@ -130,6 +137,10 @@ class BrowserController(
         webView.settings.userAgentString = resolveUserAgent(desktop)
     }
 
+    fun applyPopupSetting(webView: WebView, blockPopups: Boolean) {
+        webView.settings.javaScriptCanOpenWindowsAutomatically = !blockPopups
+    }
+
     fun normalizeInputToUrl(rawInput: String): String {
         val text = rawInput.trim()
         if (text.isEmpty()) return "https://www.google.com"
@@ -147,6 +158,17 @@ class BrowserController(
         CookieManager.getInstance().removeAllCookies(null)
         CookieManager.getInstance().flush()
         WebStorage.getInstance().deleteAllData()
+    }
+
+    private fun isCrossOrigin(fromUrl: String?, toUrl: String): Boolean {
+        if (fromUrl.isNullOrBlank()) return false
+        return try {
+            val fromHost = Uri.parse(fromUrl).host ?: return false
+            val toHost = Uri.parse(toUrl).host ?: return false
+            !toHost.endsWith(fromHost) && !fromHost.endsWith(toHost)
+        } catch (_: Exception) {
+            false
+        }
     }
 
     private fun resolveUserAgent(desktop: Boolean): String =

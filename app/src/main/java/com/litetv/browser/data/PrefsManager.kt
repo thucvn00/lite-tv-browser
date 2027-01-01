@@ -23,6 +23,10 @@ class PrefsManager(context: Context) {
         get() = prefs.getBoolean(KEY_ADBLOCK, true)
         set(value) = prefs.edit().putBoolean(KEY_ADBLOCK, value).apply()
 
+    var blockPopupsEnabled: Boolean
+        get() = prefs.getBoolean(KEY_BLOCK_POPUPS, true)
+        set(value) = prefs.edit().putBoolean(KEY_BLOCK_POPUPS, value).apply()
+
     var desktopMode: Boolean
         get() = prefs.getBoolean(KEY_DESKTOP_MODE, false)
         set(value) = prefs.edit().putBoolean(KEY_DESKTOP_MODE, value).apply()
@@ -39,6 +43,10 @@ class PrefsManager(context: Context) {
         get() = prefs.getFloat(KEY_CURSOR_SPEED, 1.0f)
         set(value) = prefs.edit().putFloat(KEY_CURSOR_SPEED, value.coerceIn(0.6f, 2.0f)).apply()
 
+    var lastAdblockUpdateMs: Long
+        get() = prefs.getLong(KEY_ADBLOCK_UPDATED, 0L)
+        set(value) = prefs.edit().putLong(KEY_ADBLOCK_UPDATED, value).apply()
+
     fun getBookmarks(): MutableList<Bookmark> {
         val raw = prefs.getString(KEY_BOOKMARKS, null) ?: return defaultBookmarks()
         return try {
@@ -50,7 +58,7 @@ class PrefsManager(context: Context) {
                     Bookmark(
                         title = obj.getString("title"),
                         url = obj.getString("url"),
-                        accentColor = obj.optInt("color", 0xFF2563EB.toInt())
+                        accentColor = obj.optInt("color", 0xFF22C55E.toInt())
                     )
                 )
             }
@@ -94,20 +102,22 @@ class PrefsManager(context: Context) {
     }
 
     private fun defaultBookmarks(): MutableList<Bookmark> = mutableListOf(
-        Bookmark("Facebook", "https://m.facebook.com", 0xFF1877F2.toInt()),
         Bookmark("YouTube", "https://m.youtube.com", 0xFFDC2626.toInt()),
+        Bookmark("Facebook", "https://m.facebook.com", 0xFF1877F2.toInt()),
+        Bookmark("Google", "https://www.google.com", 0xFF2563EB.toInt()),
         Bookmark("VnExpress", "https://vnexpress.net", 0xFF9F1239.toInt()),
         Bookmark("Dân Trí", "https://dantri.com.vn", 0xFF15803D.toInt()),
-        Bookmark("Tuổi Trẻ", "https://tuoitre.vn", 0xFF0284C7.toInt()),
-        Bookmark("Google", "https://www.google.com", 0xFF4F46E5.toInt())
+        Bookmark("Tuổi Trẻ", "https://tuoitre.vn", 0xFF0284C7.toInt())
     )
 
     companion object {
         private const val KEY_ADBLOCK = "adblock_enabled"
+        private const val KEY_BLOCK_POPUPS = "block_popups_enabled"
         private const val KEY_DESKTOP_MODE = "desktop_mode"
         private const val KEY_INCOGNITO = "incognito_mode"
         private const val KEY_SEARCH_ENGINE = "search_engine"
         private const val KEY_CURSOR_SPEED = "cursor_speed"
         private const val KEY_BOOKMARKS = "bookmarks_json"
+        private const val KEY_ADBLOCK_UPDATED = "adblock_updated_ms"
     }
 }

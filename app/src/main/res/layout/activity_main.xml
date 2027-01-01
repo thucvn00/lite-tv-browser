@@ -4,7 +4,7 @@
     android:layout_height="match_parent"
     android:background="@drawable/bg_tv_gradient">
 
-    <!-- Browsing Area with Virtual Cursor + Hold-OK Grab-to-Scroll -->
+    <!-- Browsing Area with Coji-style Circular Cursor + Hold-OK Grab-to-Scroll -->
     <com.litetv.browser.ui.CursorLayout
         android:id="@+id/cursorLayout"
         android:layout_width="match_parent"
@@ -28,171 +28,6 @@
         android:progressTint="@color/tv_accent"
         android:visibility="gone" />
 
-    <!-- Floating Top Toolbar (Coji-style compact TV bar) -->
-    <LinearLayout
-        android:id="@+id/toolbarContainer"
-        android:layout_width="match_parent"
-        android:layout_height="64dp"
-        android:layout_gravity="top"
-        android:background="@color/tv_toolbar_bg"
-        android:elevation="10dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingHorizontal="16dp"
-        android:visibility="gone">
-
-        <ImageButton
-            android:id="@+id/btnBack"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:layout_marginEnd="6dp"
-            android:background="@drawable/bg_tv_button"
-            android:contentDescription="Quay lại"
-            android:focusable="true"
-            android:padding="10dp"
-            android:scaleType="centerInside"
-            android:src="@drawable/ic_back" />
-
-        <ImageButton
-            android:id="@+id/btnForward"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:layout_marginEnd="6dp"
-            android:background="@drawable/bg_tv_button"
-            android:contentDescription="Tiến tới"
-            android:focusable="true"
-            android:padding="10dp"
-            android:scaleType="centerInside"
-            android:src="@drawable/ic_forward" />
-
-        <ImageButton
-            android:id="@+id/btnReload"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:layout_marginEnd="6dp"
-            android:background="@drawable/bg_tv_button"
-            android:contentDescription="Tải lại"
-            android:focusable="true"
-            android:padding="10dp"
-            android:scaleType="centerInside"
-            android:src="@drawable/ic_reload" />
-
-        <ImageButton
-            android:id="@+id/btnHome"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:layout_marginEnd="10dp"
-            android:background="@drawable/bg_tv_button"
-            android:contentDescription="Trang chủ"
-            android:focusable="true"
-            android:padding="10dp"
-            android:scaleType="centerInside"
-            android:src="@drawable/ic_home" />
-
-        <EditText
-            android:id="@+id/etUrlBar"
-            android:layout_width="0dp"
-            android:layout_height="44dp"
-            android:layout_marginEnd="10dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_tv_input"
-            android:hint="@string/search_hint"
-            android:imeOptions="actionGo"
-            android:inputType="textUri"
-            android:maxLines="1"
-            android:paddingHorizontal="14dp"
-            android:singleLine="true"
-            android:textColor="@color/tv_text_primary"
-            android:textColorHint="@color/tv_text_secondary"
-            android:textSize="14sp" />
-
-        <ImageButton
-            android:id="@+id/btnVoice"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:layout_marginEnd="6dp"
-            android:background="@drawable/bg_tv_button"
-            android:contentDescription="Tìm bằng giọng nói"
-            android:focusable="true"
-            android:padding="10dp"
-            android:scaleType="centerInside"
-            android:src="@drawable/ic_mic" />
-
-        <ImageButton
-            android:id="@+id/btnBookmark"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:layout_marginEnd="6dp"
-            android:background="@drawable/bg_tv_button"
-            android:contentDescription="Lưu dấu trang"
-            android:focusable="true"
-            android:padding="10dp"
-            android:scaleType="centerInside"
-            android:src="@drawable/ic_bookmark" />
-
-        <TextView
-            android:id="@+id/btnUserAgent"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:layout_marginEnd="6dp"
-            android:background="@drawable/bg_tv_button"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center"
-            android:text="MB"
-            android:textColor="@color/tv_text_primary"
-            android:textSize="13sp"
-            android:textStyle="bold" />
-
-        <ImageButton
-            android:id="@+id/btnAdblock"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:layout_marginEnd="6dp"
-            android:background="@drawable/bg_tv_button"
-            android:contentDescription="Chặn quảng cáo"
-            android:focusable="true"
-            android:padding="10dp"
-            android:scaleType="centerInside"
-            android:src="@drawable/ic_shield" />
-
-        <ImageButton
-            android:id="@+id/btnIncognito"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:layout_marginEnd="6dp"
-            android:background="@drawable/bg_tv_button"
-            android:contentDescription="Ẩn danh"
-            android:focusable="true"
-            android:padding="10dp"
-            android:scaleType="centerInside"
-            android:src="@drawable/ic_incognito" />
-
-        <ImageButton
-            android:id="@+id/btnPlayExternal"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:layout_marginEnd="6dp"
-            android:background="@drawable/bg_tv_button"
-            android:contentDescription="Phát bằng ExoPlayer"
-            android:focusable="true"
-            android:padding="10dp"
-            android:scaleType="centerInside"
-            android:src="@drawable/ic_play"
-            android:visibility="gone" />
-
-        <ImageButton
-            android:id="@+id/btnSettings"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:background="@drawable/bg_tv_button"
-            android:contentDescription="Cài đặt"
-            android:focusable="true"
-            android:padding="10dp"
-            android:scaleType="centerInside"
-            android:src="@drawable/ic_settings" />
-    </LinearLayout>
-
     <!-- Grab-to-Scroll Mode Indicator Pill -->
     <TextView
         android:id="@+id/tvGrabHint"
@@ -209,67 +44,76 @@
         android:textSize="13sp"
         android:visibility="gone" />
 
-    <!-- Home Screen Overlay (Clean Coji-inspired TV Dashboard) -->
+    <!-- Home Screen Overlay (Coji / Coc Coc TV Layout with Left Sidebar) -->
     <LinearLayout
         android:id="@+id/homeOverlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:background="@drawable/bg_tv_gradient"
-        android:orientation="vertical"
-        android:paddingHorizontal="56dp"
-        android:paddingVertical="36dp">
+        android:orientation="horizontal">
 
-        <!-- Header -->
+        <!-- Left Slim Vertical Sidebar -->
         <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:layout_width="68dp"
+            android:layout_height="match_parent"
+            android:background="@color/tv_sidebar_bg"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingVertical="22dp">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/app_name"
-                android:textColor="@color/tv_text_primary"
-                android:textSize="28sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tvIncognitoBadge"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="14dp"
-                android:background="@drawable/bg_pill_badge"
-                android:paddingHorizontal="12dp"
-                android:paddingVertical="4dp"
-                android:text="ẨN DANH"
-                android:textColor="@color/tv_accent"
-                android:textSize="12sp"
-                android:textStyle="bold"
-                android:visibility="gone" />
-
-            <View
-                android:layout_width="0dp"
-                android:layout_height="1dp"
-                android:layout_weight="1" />
+            <ImageView
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginBottom="36dp"
+                android:contentDescription="@string/app_name"
+                android:src="@drawable/ic_launcher_tv" />
 
             <ImageButton
-                android:id="@+id/btnHomeAddBookmark"
+                android:id="@+id/navHome"
                 android:layout_width="46dp"
                 android:layout_height="46dp"
-                android:layout_marginEnd="10dp"
-                android:background="@drawable/bg_tv_button"
-                android:contentDescription="Thêm trang"
+                android:layout_marginBottom="14dp"
+                android:background="@drawable/bg_sidebar_item"
+                android:contentDescription="Trang chủ"
+                android:focusable="true"
+                android:padding="11dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_home" />
+
+            <ImageButton
+                android:id="@+id/navDownloads"
+                android:layout_width="46dp"
+                android:layout_height="46dp"
+                android:layout_marginBottom="14dp"
+                android:background="@drawable/bg_sidebar_item"
+                android:contentDescription="Tải xuống"
+                android:focusable="true"
+                android:padding="11dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_download" />
+
+            <ImageButton
+                android:id="@+id/navAddBookmark"
+                android:layout_width="46dp"
+                android:layout_height="46dp"
+                android:layout_marginBottom="14dp"
+                android:background="@drawable/bg_sidebar_item"
+                android:contentDescription="Thêm dấu trang"
                 android:focusable="true"
                 android:padding="11dp"
                 android:scaleType="centerInside"
                 android:src="@drawable/ic_add" />
 
+            <View
+                android:layout_width="1dp"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
             <ImageButton
-                android:id="@+id/btnHomeSettings"
+                android:id="@+id/navSettings"
                 android:layout_width="46dp"
                 android:layout_height="46dp"
-                android:background="@drawable/bg_tv_button"
+                android:background="@drawable/bg_sidebar_item"
                 android:contentDescription="Cài đặt"
                 android:focusable="true"
                 android:padding="11dp"
@@ -277,64 +121,499 @@
                 android:src="@drawable/ic_settings" />
         </LinearLayout>
 
-        <!-- Search + Voice Bar -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:layout_marginTop="24dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <EditText
-                android:id="@+id/etHomeSearch"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_marginEnd="12dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_tv_input"
-                android:hint="@string/search_hint"
-                android:imeOptions="actionSearch"
-                android:inputType="textUri"
-                android:maxLines="1"
-                android:paddingHorizontal="20dp"
-                android:singleLine="true"
-                android:textColor="@color/tv_text_primary"
-                android:textColorHint="@color/tv_text_secondary"
-                android:textSize="16sp" />
-
-            <ImageButton
-                android:id="@+id/btnHomeVoice"
-                android:layout_width="56dp"
-                android:layout_height="56dp"
-                android:background="@drawable/bg_tv_button"
-                android:contentDescription="Tìm kiếm bằng giọng nói"
-                android:focusable="true"
-                android:padding="14dp"
-                android:scaleType="centerInside"
-                android:src="@drawable/ic_mic" />
-        </LinearLayout>
-
-        <!-- Quick Bookmarks Grid -->
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rvBookmarks"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_marginTop="26dp"
+        <!-- Right Main Content Area -->
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
             android:layout_weight="1"
-            android:clipChildren="false"
-            android:clipToPadding="false"
-            android:padding="6dp" />
+            android:paddingHorizontal="44dp"
+            android:paddingVertical="28dp">
 
-        <!-- Bottom Usage Hint -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:gravity="center"
-            android:text="@string/home_tip"
-            android:textColor="@color/tv_text_secondary"
-            android:textSize="13sp" />
+            <!-- Tab 1: Home Dashboard -->
+            <LinearLayout
+                android:id="@+id/homeMainContent"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical">
+
+                <!-- Centered White Pill Search Bar -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:layout_marginHorizontal="96dp"
+                    android:background="@drawable/bg_home_search"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="18dp">
+
+                    <ImageView
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:layout_marginEnd="12dp"
+                        android:contentDescription="Tìm kiếm"
+                        android:src="@drawable/ic_search" />
+
+                    <EditText
+                        android:id="@+id/etHomeSearch"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:background="@android:color/transparent"
+                        android:gravity="center_vertical"
+                        android:hint="@string/search_hint"
+                        android:imeOptions="actionSearch"
+                        android:inputType="textUri"
+                        android:maxLines="1"
+                        android:singleLine="true"
+                        android:textColor="#111827"
+                        android:textColorHint="#6B7280"
+                        android:textSize="15sp" />
+                </LinearLayout>
+
+                <!-- 3 Action Pills Row (matching Coji home style) -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="110dp"
+                    android:layout_marginTop="18dp"
+                    android:gravity="center"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:id="@+id/btnActionBrowse"
+                        android:layout_width="0dp"
+                        android:layout_height="74dp"
+                        android:layout_marginEnd="12dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_action_pill"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:orientation="vertical"
+                        android:padding="10dp">
+
+                        <ImageView
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:contentDescription="Duyệt web"
+                            android:src="@drawable/ic_globe" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:text="Duyệt web"
+                            android:textColor="@color/tv_text_primary"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/btnActionVoice"
+                        android:layout_width="0dp"
+                        android:layout_height="74dp"
+                        android:layout_marginEnd="12dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_action_pill"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:orientation="vertical"
+                        android:padding="10dp">
+
+                        <ImageView
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:contentDescription="Tìm kiếm bằng giọng nói"
+                            android:src="@drawable/ic_mic" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:text="Tìm kiếm bằng giọng nói"
+                            android:textColor="@color/tv_text_primary"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/btnActionIncognito"
+                        android:layout_width="0dp"
+                        android:layout_height="74dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_action_pill"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:orientation="vertical"
+                        android:padding="10dp">
+
+                        <ImageView
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:contentDescription="Chế độ ẩn danh"
+                            android:src="@drawable/ic_incognito" />
+
+                        <TextView
+                            android:id="@+id/tvIncognitoState"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:text="Ẩn danh: Tắt"
+                            android:textColor="@color/tv_text_primary"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Suggested Sites Section -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_marginTop="28dp"
+                    android:text="Các trang gợi ý"
+                    android:textColor="@color/tv_text_primary"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvBookmarks"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_marginTop="12dp"
+                    android:layout_weight="1"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:padding="4dp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:gravity="center"
+                    android:text="@string/home_tip"
+                    android:textColor="@color/tv_text_secondary"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <!-- Tab 2: Downloads Panel -->
+            <LinearLayout
+                android:id="@+id/downloadsPanel"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Tải xuống"
+                    android:textColor="@color/tv_text_primary"
+                    android:textSize="24sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="Bấm OK để mở file • Giữ OK để xóa file đã tải"
+                    android:textColor="@color/tv_text_secondary"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/tvDownloadsEmpty"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="60dp"
+                    android:gravity="center"
+                    android:text="Chưa có tệp nào được tải xuống."
+                    android:textColor="@color/tv_text_secondary"
+                    android:textSize="16sp"
+                    android:visibility="gone" />
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvDownloads"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_marginTop="16dp"
+                    android:layout_weight="1" />
+            </LinearLayout>
+        </FrameLayout>
     </LinearLayout>
+
+    <!-- Back-Press Floating Menu Overlay (matches Screenshot 2) -->
+    <FrameLayout
+        android:id="@+id/floatingMenuBackdrop"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#AA000000"
+        android:clickable="true"
+        android:elevation="15dp"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="690dp"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:background="@drawable/bg_floating_card"
+            android:orientation="vertical"
+            android:paddingHorizontal="28dp"
+            android:paddingVertical="22dp">
+
+            <!-- Brand Header -->
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginBottom="16dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_marginEnd="8dp"
+                    android:contentDescription="@string/app_name"
+                    android:src="@drawable/ic_launcher_tv" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/app_name"
+                    android:textColor="@color/tv_text_primary"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Pill URL / Search Input with Green Focus Ring -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:background="@drawable/bg_floating_url"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="16dp">
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_marginEnd="10dp"
+                    android:contentDescription="Tìm kiếm"
+                    android:src="@drawable/ic_search" />
+
+                <EditText
+                    android:id="@+id/etUrlBar"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@android:color/transparent"
+                    android:hint="@string/search_hint"
+                    android:imeOptions="actionGo"
+                    android:inputType="textUri"
+                    android:maxLines="1"
+                    android:singleLine="true"
+                    android:textColor="@color/tv_text_primary"
+                    android:textColorHint="@color/tv_text_secondary"
+                    android:textSize="15sp" />
+            </LinearLayout>
+
+            <!-- Bottom Row: Circular Action Buttons | Adblock & Popup Toggles -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <!-- Left: Circular Action Icons -->
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageButton
+                        android:id="@+id/btnBack"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:layout_marginEnd="8dp"
+                        android:background="@drawable/bg_circle_button"
+                        android:contentDescription="Quay lại"
+                        android:focusable="true"
+                        android:padding="11dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_back" />
+
+                    <ImageButton
+                        android:id="@+id/btnForward"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:layout_marginEnd="8dp"
+                        android:background="@drawable/bg_circle_button"
+                        android:contentDescription="Tiến tới"
+                        android:focusable="true"
+                        android:padding="11dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_forward" />
+
+                    <ImageButton
+                        android:id="@+id/btnReload"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:layout_marginEnd="8dp"
+                        android:background="@drawable/bg_circle_button"
+                        android:contentDescription="Tải lại"
+                        android:focusable="true"
+                        android:padding="11dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_reload" />
+
+                    <ImageButton
+                        android:id="@+id/btnHome"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:layout_marginEnd="8dp"
+                        android:background="@drawable/bg_circle_button"
+                        android:contentDescription="Trang chủ"
+                        android:focusable="true"
+                        android:padding="11dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_home" />
+
+                    <ImageButton
+                        android:id="@+id/btnVoice"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:layout_marginEnd="8dp"
+                        android:background="@drawable/bg_circle_button"
+                        android:contentDescription="Giọng nói"
+                        android:focusable="true"
+                        android:padding="11dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_mic" />
+
+                    <ImageButton
+                        android:id="@+id/btnBookmark"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:layout_marginEnd="8dp"
+                        android:background="@drawable/bg_circle_button"
+                        android:contentDescription="Dấu trang"
+                        android:focusable="true"
+                        android:padding="11dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_bookmark" />
+
+                    <ImageButton
+                        android:id="@+id/btnUserAgent"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:layout_marginEnd="8dp"
+                        android:background="@drawable/bg_circle_button"
+                        android:contentDescription="Chế độ máy tính / di động"
+                        android:focusable="true"
+                        android:padding="11dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_desktop" />
+
+                    <ImageButton
+                        android:id="@+id/btnPlayExternal"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:background="@drawable/bg_circle_button"
+                        android:contentDescription="Phát bằng ExoPlayer"
+                        android:focusable="true"
+                        android:padding="11dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_play"
+                        android:visibility="gone" />
+                </LinearLayout>
+
+                <!-- Subtle Vertical Divider -->
+                <View
+                    android:layout_width="1dp"
+                    android:layout_height="96dp"
+                    android:layout_marginHorizontal="14dp"
+                    android:background="#444444" />
+
+                <!-- Right: Stacked Toggle Checkboxes -->
+                <LinearLayout
+                    android:layout_width="215dp"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:id="@+id/btnToggleAdblock"
+                        android:layout_width="match_parent"
+                        android:layout_height="44dp"
+                        android:layout_marginBottom="10dp"
+                        android:background="@drawable/bg_toggle_pill"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="12dp">
+
+                        <ImageView
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_marginEnd="10dp"
+                            android:contentDescription="Chặn quảng cáo"
+                            android:src="@drawable/ic_shield" />
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Chặn quảng cáo"
+                            android:textColor="@color/tv_text_primary"
+                            android:textSize="13sp" />
+
+                        <ImageView
+                            android:id="@+id/ivCheckAdblock"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:contentDescription="Trạng thái chặn quảng cáo"
+                            android:src="@drawable/ic_check_on" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/btnTogglePopup"
+                        android:layout_width="match_parent"
+                        android:layout_height="44dp"
+                        android:background="@drawable/bg_toggle_pill"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="12dp">
+
+                        <ImageView
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_marginEnd="10dp"
+                            android:contentDescription="Chặn cửa sổ bật lên"
+                            android:src="@drawable/ic_popup_block" />
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Chặn cửa sổ bật lên"
+                            android:textColor="@color/tv_text_primary"
+                            android:textSize="13sp" />
+
+                        <ImageView
+                            android:id="@+id/ivCheckPopup"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:contentDescription="Trạng thái chặn popup"
+                            android:src="@drawable/ic_check_on" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </FrameLayout>
 
     <!-- Fullscreen HTML5 Video Container -->
     <FrameLayout
@@ -342,7 +621,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:background="#000000"
-        android:elevation="20dp"
+        android:elevation="25dp"
         android:visibility="gone" />
 
 </FrameLayout>

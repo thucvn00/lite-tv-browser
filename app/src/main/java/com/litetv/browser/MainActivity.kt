@@ -3,6 +3,7 @@ package com.litetv.browser
 import android.app.Activity
 import android.content.ComponentCallbacks2
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.speech.RecognizerIntent
 import android.view.KeyEvent
@@ -22,21 +23,29 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.LinearLayoutManager
 import com.litetv.browser.browser.AdBlocker
 import com.litetv.browser.browser.BrowserController
 import com.litetv.browser.data.Bookmark
+import com.litetv.browser.data.DownloadHelper
+import com.litetv.browser.data.DownloadedFile
 import com.litetv.browser.data.PrefsManager
 import com.litetv.browser.data.SearchEngine
 import com.litetv.browser.databinding.ActivityMainBinding
 import com.litetv.browser.ui.BookmarkAdapter
+import com.litetv.browser.ui.DownloadAdapter
+import java.io.File
+import java.util.Locale
 
 class MainActivity : AppCompatActivity(), BrowserController.Listener {
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var prefs: PrefsManager
     private lateinit var adBlocker: AdBlocker
+    private lateinit var downloadHelper: DownloadHelper
     private lateinit var controller: BrowserController
     private lateinit var bookmarkAdapter: BookmarkAdapter
+    private lateinit var downloadAdapter: DownloadAdapter
 
     private var webView: WebView? = null
     private var fullscreenView: View? = null
@@ -44,7 +53,8 @@ class MainActivity : AppCompatActivity(), BrowserController.Listener {
     @Volatile
     private var detectedVideoUrl: String? = null
     private var isBrowsing = false
-    private var isToolbarVisible = false
+    private var isFloatingMenuVisible = false
+    private var isDownloadsTabActive = false
     private var lastBackPressMs = 0L
 
     private val voiceLauncher = registerForActivityResult(
@@ -67,11 +77,12 @@ class MainActivity : AppCompatActivity(), BrowserController.Listener {
         enterImmersiveMode()
 
         prefs = PrefsManager(this)
-        adBlocker = AdBlocker(this)
+        adBlocker = AdBlocker(this, prefs)
+        downloadHelper = DownloadHelper(this)
         controller = BrowserController(prefs, adBlocker, this)
 
         setupHomeScreen()
-        setupToolbar()
+        setupFloatingMenu()
         setupCursorLayout()
         updateToggleVisuals()
 
@@ -79,7 +90,7 @@ class MainActivity : AppCompatActivity(), BrowserController.Listener {
         if (!initialUrl.isNullOrBlank()) {
             openUrl(initialUrl)
         } else {
-            showHomeScreen()
+            showHomeScreen(showDownloads = false)
         }
     }
 
@@ -92,6 +103,21 @@ class MainActivity : AppCompatActivity(), BrowserController.Listener {
         binding.rvBookmarks.layoutManager = GridLayoutManager(this, 4)
         binding.rvBookmarks.adapter = bookmarkAdapter
 
+        downloadAdapter = DownloadAdapter(
+            items = downloadHelper.getDownloadedFiles(),
+            onClick = { openDownloadedFile(it) },
+            onDelete = { confirmDeleteDownload(it) }
+        )
+        binding.rvDownloads.layoutManager = LinearLayoutManager(this)
+        binding.rvDownloads.adapter = downloadAdapter
+
+        // Left sidebar navigation
+        binding.navHome.setOnClickListener { switchHomeTab(showDownloads = false) }
+        binding.navDownloads.setOnClickListener { switchHomeTab(showDownloads = true) }
+        binding.navAddBookmark.setOnClickListener { showAddBookmarkDialog() }
+        binding.navSettings.setOnClickListener { showSettingsDialog() }
+
+        // Home search bar
         binding.etHomeSearch.setOnEditorActionListener { v, actionId, event ->
             if (actionId == EditorInfo.IME_ACTION_GO ||
                 actionId == EditorInfo.IME_ACTION_SEARCH ||
@@ -104,24 +130,41 @@ class MainActivity : AppCompatActivity(), BrowserController.Listener {
             }
         }
 
-        binding.btnHomeVoice.setOnClickListener { startVoiceSearch() }
-        binding.btnHomeAddBookmark.setOnClickListener { showAddBookmarkDialog() }
-        binding.btnHomeSettings.setOnClickListener { showSettingsDialog() }
+        // Action pills
+        binding.btnActionBrowse.setOnClickListener { openUrl("https://www.google.com") }
+        binding.btnActionVoice.setOnClickListener { startVoiceSearch() }
+        binding.btnActionIncognito.setOnClickListener {
+            prefs.incognitoMode = !prefs.incognitoMode
+            if (prefs.incognitoMode) {
+                controller.clearBrowsingData(webView)
+                toast("Đã bật chế độ Ẩn danh")
+            } else {
+                toast("Đã tắt chế độ Ẩn danh")
+            }
+            updateToggleVisuals()
+        }
     }
 
-    private fun setupToolbar() {
+    private fun setupFloatingMenu() {
+        binding.floatingMenuBackdrop.setOnClickListener { setFloatingMenuVisible(false) }
+
         binding.btnBack.setOnClickListener {
-            if (webView?.canGoBack() == true) webView?.goBack() else showHomeScreen()
+            setFloatingMenuVisible(false)
+            if (webView?.canGoBack() == true) webView?.goBack() else showHomeScreen(false)
         }
         binding.btnForward.setOnClickListener {
+            setFloatingMenuVisible(false)
             if (webView?.canGoForward() == true) webView?.goForward()
         }
         binding.btnReload.setOnClickListener {
             webView?.reload()
-            setToolbarVisible(false)
+            setFloatingMenuVisible(false)
         }
-        binding.btnHome.setOnClickListener { showHomeScreen() }
-        binding.btnVoice.setOnClickListener { startVoiceSearch() }
+        binding.btnHome.setOnClickListener { showHomeScreen(false) }
+        binding.btnVoice.setOnClickListener {
+            setFloatingMenuVisible(false)
+            startVoiceSearch()
+        }
 
         binding.etUrlBar.setOnEditorActionListener { v, actionId, event ->
             if (actionId == EditorInfo.IME_ACTION_GO ||
@@ -157,30 +200,26 @@ class MainActivity : AppCompatActivity(), BrowserController.Listener {
             }
             updateToggleVisuals()
             toast(if (prefs.desktopMode) "Chế độ Máy tính (Desktop)" else "Chế độ Di động (Nhẹ RAM)")
-            setToolbarVisible(false)
+            setFloatingMenuVisible(false)
         }
 
-        binding.btnAdblock.setOnClickListener {
+        binding.btnToggleAdblock.setOnClickListener {
             prefs.adBlockEnabled = !prefs.adBlockEnabled
             updateToggleVisuals()
             toast(if (prefs.adBlockEnabled) "Đã bật Chặn quảng cáo" else "Đã tắt Chặn quảng cáo")
             webView?.reload()
         }
 
-        binding.btnIncognito.setOnClickListener {
-            prefs.incognitoMode = !prefs.incognitoMode
-            if (prefs.incognitoMode) {
-                controller.clearBrowsingData(webView)
-                toast("Đã bật chế độ Ẩn danh")
-            } else {
-                toast("Đã tắt chế độ Ẩn danh")
-            }
-            recreateWebView(controller.currentUrl)
+        binding.btnTogglePopup.setOnClickListener {
+            prefs.blockPopupsEnabled = !prefs.blockPopupsEnabled
+            webView?.let { controller.applyPopupSetting(it, prefs.blockPopupsEnabled) }
             updateToggleVisuals()
+            toast(if (prefs.blockPopupsEnabled) "Đã bật Chặn cửa sổ bật lên" else "Đã tắt Chặn cửa sổ bật lên")
         }
 
         binding.btnPlayExternal.setOnClickListener {
             val videoUrl = detectedVideoUrl ?: return@setOnClickListener
+            setFloatingMenuVisible(false)
             startActivity(
                 Intent(this, VideoPlayerActivity::class.java).putExtra(
                     VideoPlayerActivity.EXTRA_VIDEO_URL,
@@ -188,8 +227,6 @@ class MainActivity : AppCompatActivity(), BrowserController.Listener {
                 )
             )
         }
-
-        binding.btnSettings.setOnClickListener { showSettingsDialog() }
     }
 
     private fun setupCursorLayout() {
@@ -198,10 +235,57 @@ class MainActivity : AppCompatActivity(), BrowserController.Listener {
             binding.tvGrabHint.visibility = if (grabbing) View.VISIBLE else View.GONE
         }
         binding.cursorLayout.onTopEdgeReached = {
-            if (isBrowsing && !isToolbarVisible && fullscreenView == null) {
-                setToolbarVisible(true)
+            if (isBrowsing && !isFloatingMenuVisible && fullscreenView == null) {
+                setFloatingMenuVisible(true)
             }
         }
+    }
+
+    private fun switchHomeTab(showDownloads: Boolean) {
+        isDownloadsTabActive = showDownloads
+        binding.navHome.isSelected = !showDownloads
+        binding.navDownloads.isSelected = showDownloads
+        binding.homeMainContent.visibility = if (showDownloads) View.GONE else View.VISIBLE
+        binding.downloadsPanel.visibility = if (showDownloads) View.VISIBLE else View.GONE
+
+        if (showDownloads) {
+            refreshDownloadsList()
+        } else {
+            bookmarkAdapter.updateData(prefs.getBookmarks())
+            binding.etHomeSearch.requestFocus()
+        }
+    }
+
+    private fun refreshDownloadsList() {
+        val files = downloadHelper.getDownloadedFiles()
+        downloadAdapter.updateData(files)
+        binding.tvDownloadsEmpty.visibility = if (files.isEmpty()) View.VISIBLE else View.GONE
+    }
+
+    private fun openDownloadedFile(file: DownloadedFile) {
+        val lower = file.name.lowercase(Locale.US)
+        if (lower.endsWith(".mp4") || lower.endsWith(".mkv") || lower.endsWith(".webm") || lower.endsWith(".m3u8")) {
+            startActivity(
+                Intent(this, VideoPlayerActivity::class.java).putExtra(
+                    VideoPlayerActivity.EXTRA_VIDEO_URL,
+                    Uri.fromFile(File(file.path)).toString()
+                )
+            )
+            return
+        }
+        toast("Đã lưu tại: ${file.path}")
+    }
+
+    private fun confirmDeleteDownload(file: DownloadedFile) {
+        AlertDialog.Builder(this)
+            .setTitle("Xóa tệp đã tải?")
+            .setMessage("Xóa \"${file.name}\"?")
+            .setPositiveButton("Xóa") { _, _ ->
+                downloadHelper.deleteFile(file.path)
+                refreshDownloadsList()
+            }
+            .setNegativeButton("Hủy", null)
+            .show()
     }
 
     private fun ensureWebView(): WebView {
@@ -250,40 +334,45 @@ class MainActivity : AppCompatActivity(), BrowserController.Listener {
         isBrowsing = true
         binding.homeOverlay.visibility = View.GONE
         binding.cursorLayout.visibility = View.VISIBLE
-        setToolbarVisible(false)
+        setFloatingMenuVisible(false)
         binding.etUrlBar.setText(url)
         ensureWebView().loadUrl(url)
     }
 
-    private fun showHomeScreen() {
+    private fun showHomeScreen(showDownloads: Boolean) {
         isBrowsing = false
-        setToolbarVisible(false)
+        setFloatingMenuVisible(false)
         binding.cursorLayout.cursorEnabled = false
         binding.cursorLayout.visibility = View.GONE
         binding.homeOverlay.visibility = View.VISIBLE
-        // Free WebView RAM when returning to Home on 2GB RAM TV
         destroyWebView()
-        bookmarkAdapter.updateData(prefs.getBookmarks())
         binding.etHomeSearch.setText("")
-        binding.etHomeSearch.requestFocus()
+        switchHomeTab(showDownloads)
     }
 
-    private fun setToolbarVisible(visible: Boolean) {
-        isToolbarVisible = visible
-        binding.toolbarContainer.visibility = if (visible) View.VISIBLE else View.GONE
+    private fun setFloatingMenuVisible(visible: Boolean) {
+        isFloatingMenuVisible = visible
+        binding.floatingMenuBackdrop.visibility = if (visible) View.VISIBLE else View.GONE
         binding.cursorLayout.cursorEnabled = isBrowsing && !visible && fullscreenView == null
         if (visible) {
             binding.etUrlBar.setText(controller.currentUrl.orEmpty())
+            updateToggleVisuals()
             binding.btnBack.requestFocus()
         }
     }
 
     private fun updateToggleVisuals() {
-        binding.btnAdblock.alpha = if (prefs.adBlockEnabled) 1.0f else 0.45f
-        binding.btnIncognito.alpha = if (prefs.incognitoMode) 1.0f else 0.45f
-        binding.btnUserAgent.text = if (prefs.desktopMode) "PC" else "MB"
+        binding.ivCheckAdblock.setImageResource(
+            if (prefs.adBlockEnabled) R.drawable.ic_check_on else R.drawable.ic_check_off
+        )
+        binding.ivCheckPopup.setImageResource(
+            if (prefs.blockPopupsEnabled) R.drawable.ic_check_on else R.drawable.ic_check_off
+        )
+        binding.btnUserAgent.alpha = if (prefs.desktopMode) 1.0f else 0.55f
         binding.btnBookmark.alpha = if (prefs.isBookmarked(controller.currentUrl)) 1.0f else 0.55f
-        binding.tvIncognitoBadge.visibility = if (prefs.incognitoMode) View.VISIBLE else View.GONE
+        binding.tvIncognitoState.text = if (prefs.incognitoMode) "Ẩn danh: Bật" else "Ẩn danh: Tắt"
+        binding.btnBack.alpha = if (webView?.canGoBack() == true) 1.0f else 0.45f
+        binding.btnForward.alpha = if (webView?.canGoForward() == true) 1.0f else 0.45f
     }
 
     private fun startVoiceSearch() {
@@ -310,7 +399,7 @@ class MainActivity : AppCompatActivity(), BrowserController.Listener {
         layout.addView(etUrl)
 
         AlertDialog.Builder(this)
-            .setTitle("Thêm trang nhanh")
+            .setTitle("Thêm trang gợi ý")
             .setView(layout)
             .setPositiveButton("Lưu") { _, _ ->
                 val title = etTitle.text.toString().trim()
@@ -341,7 +430,8 @@ class MainActivity : AppCompatActivity(), BrowserController.Listener {
         val engines = SearchEngine.entries
         val items = arrayOf(
             "Công cụ tìm kiếm: ${prefs.searchEngine.label}",
-            "Tốc độ con trỏ: ${String.format("%.1fx", prefs.cursorSpeedMultiplier)}",
+            "Tốc độ con trỏ: ${String.format(Locale.US, "%.1fx", prefs.cursorSpeedMultiplier)}",
+            "Cập nhật bộ lọc AdBlock bên thứ 3 (${adBlocker.hostCount} tên miền)",
             "Xóa toàn bộ cache & cookie (giải phóng RAM)"
         )
         AlertDialog.Builder(this)
@@ -362,9 +452,15 @@ class MainActivity : AppCompatActivity(), BrowserController.Listener {
                         }
                         prefs.cursorSpeedMultiplier = nextSpeed
                         binding.cursorLayout.speedMultiplier = nextSpeed
-                        toast("Tốc độ con trỏ: ${String.format("%.1fx", nextSpeed)}")
+                        toast("Tốc độ con trỏ: ${String.format(Locale.US, "%.1fx", nextSpeed)}")
                     }
                     2 -> {
+                        toast("Đang cập nhật danh sách chặn quảng cáo...")
+                        adBlocker.refreshThirdPartyListsIfNeeded(force = true) { count ->
+                            runOnUiThread { toast("Đã cập nhật AdBlock ($count tên miền)") }
+                        }
+                    }
+                    3 -> {
                         controller.clearBrowsingData(webView)
                         toast("Đã dọn dẹp cache & cookie")
                     }
@@ -377,7 +473,6 @@ class MainActivity : AppCompatActivity(), BrowserController.Listener {
     // --- Remote Key Dispatch ---
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        // 1. Fullscreen HTML5 video
         if (fullscreenView != null) {
             if (event.keyCode == KeyEvent.KEYCODE_BACK && event.action == KeyEvent.ACTION_UP) {
                 onHideFullscreenVideo()
@@ -386,22 +481,19 @@ class MainActivity : AppCompatActivity(), BrowserController.Listener {
             return super.dispatchKeyEvent(event)
         }
 
-        // 2. Menu button toggles toolbar while browsing
         if (event.keyCode == KeyEvent.KEYCODE_MENU && isBrowsing) {
             if (event.action == KeyEvent.ACTION_UP) {
-                setToolbarVisible(!isToolbarVisible)
+                setFloatingMenuVisible(!isFloatingMenuVisible)
             }
             return true
         }
 
-        // 3. Cursor & Hold-OK Grab-to-Scroll when browsing without toolbar
-        if (isBrowsing && !isToolbarVisible) {
+        if (isBrowsing && !isFloatingMenuVisible) {
             if (binding.cursorLayout.handleKeyEvent(event)) {
                 return true
             }
         }
 
-        // 4. Back key handling
         if (event.keyCode == KeyEvent.KEYCODE_BACK) {
             if (event.action == KeyEvent.ACTION_UP) {
                 handleBackNavigation()
@@ -416,9 +508,10 @@ class MainActivity : AppCompatActivity(), BrowserController.Listener {
         when {
             fullscreenView != null -> onHideFullscreenVideo()
             binding.cursorLayout.isInGrabMode() -> binding.cursorLayout.exitGrabMode()
-            isBrowsing && isToolbarVisible -> setToolbarVisible(false)
-            isBrowsing && webView?.canGoBack() == true -> webView?.goBack()
-            isBrowsing -> showHomeScreen()
+            // While browsing: Back opens the floating menu (matching Coji UX); Back again closes it
+            isBrowsing && !isFloatingMenuVisible -> setFloatingMenuVisible(true)
+            isBrowsing && isFloatingMenuVisible -> setFloatingMenuVisible(false)
+            !isBrowsing && isDownloadsTabActive -> switchHomeTab(showDownloads = false)
             else -> {
                 val now = System.currentTimeMillis()
                 if (now - lastBackPressMs < 2000L) {
@@ -463,6 +556,22 @@ class MainActivity : AppCompatActivity(), BrowserController.Listener {
         }
     }
 
+    override fun onDownloadRequested(
+        url: String,
+        userAgent: String,
+        contentDisposition: String?,
+        mimeType: String?
+    ) {
+        val fileName = downloadHelper.enqueueDownload(url, userAgent, contentDisposition, mimeType)
+        runOnUiThread {
+            if (fileName != null) {
+                toast("Đang tải xuống: $fileName")
+            } else {
+                toast("Không thể tải tệp này")
+            }
+        }
+    }
+
     override fun onShowFullscreenVideo(view: View, callback: WebChromeClient.CustomViewCallback) {
         runOnUiThread {
             if (fullscreenView != null) {
@@ -472,7 +581,7 @@ class MainActivity : AppCompatActivity(), BrowserController.Listener {
             fullscreenView = view
             fullscreenCallback = callback
             binding.cursorLayout.cursorEnabled = false
-            binding.toolbarContainer.visibility = View.GONE
+            binding.floatingMenuBackdrop.visibility = View.GONE
             binding.fullscreenContainer.addView(
                 view,
                 ViewGroup.LayoutParams(
@@ -491,7 +600,7 @@ class MainActivity : AppCompatActivity(), BrowserController.Listener {
             fullscreenCallback?.onCustomViewHidden()
             fullscreenCallback = null
             binding.fullscreenContainer.visibility = View.GONE
-            binding.cursorLayout.cursorEnabled = isBrowsing && !isToolbarVisible
+            binding.cursorLayout.cursorEnabled = isBrowsing && !isFloatingMenuVisible
         }
     }
 

@@ -81,31 +81,38 @@ class CursorLayout @JvmOverloads constructor(
         }
     }
 
-    // Cursor drawing paints (zero bitmap allocation)
-    private val arrowFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE
+    // Coji-style circular TV pointer paints (zero bitmap allocation)
+    private val cursorShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#66000000")
+        style = Paint.Style.STROKE
+        strokeWidth = 6f
+    }
+    private val cursorFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#55FFFFFF")
         style = Paint.Style.FILL
     }
-    private val arrowStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#111827")
+    private val cursorRingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE
         style = Paint.Style.STROKE
-        strokeWidth = 3f
-        strokeJoin = Paint.Join.ROUND
+        strokeWidth = 3.2f
+    }
+    private val cursorCenterDotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#22C55E")
+        style = Paint.Style.FILL
     }
     private val grabRingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#38BDF8")
+        color = Color.parseColor("#22C55E")
         style = Paint.Style.STROKE
         strokeWidth = 4.5f
     }
     private val grabFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#CC0EA5E9")
+        color = Color.parseColor("#CC16A34A")
         style = Paint.Style.FILL
     }
     private val grabDotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
         style = Paint.Style.FILL
     }
-    private val arrowPath = Path()
 
     private val frameRunnable = object : Runnable {
         override fun run() {
@@ -373,12 +380,12 @@ class CursorLayout @JvmOverloads constructor(
 
         val density = resources.displayMetrics.density
         if (isGrabMode) {
-            // Draw Grab / Pan indicator (blue ring + 4 directional dots)
-            val radius = 18f * density
+            // Draw Grab / Pan indicator (Coji green ring + 4 directional dots)
+            val radius = 19f * density
             canvas.drawCircle(cursorX, cursorY, radius, grabFillPaint)
             canvas.drawCircle(cursorX, cursorY, radius, grabRingPaint)
 
-            val dotOffset = 10f * density
+            val dotOffset = 10.5f * density
             val dotRadius = 2.6f * density
             canvas.drawCircle(cursorX, cursorY - dotOffset, dotRadius, grabDotPaint)
             canvas.drawCircle(cursorX, cursorY + dotOffset, dotRadius, grabDotPaint)
@@ -386,20 +393,12 @@ class CursorLayout @JvmOverloads constructor(
             canvas.drawCircle(cursorX + dotOffset, cursorY, dotRadius, grabDotPaint)
             canvas.drawCircle(cursorX, cursorY, 3.2f * density, grabDotPaint)
         } else {
-            // Draw crisp TV pointer arrow
-            val s = 1.15f * density
-            arrowPath.reset()
-            arrowPath.moveTo(cursorX, cursorY)
-            arrowPath.lineTo(cursorX, cursorY + 22f * s)
-            arrowPath.lineTo(cursorX + 6f * s, cursorY + 17f * s)
-            arrowPath.lineTo(cursorX + 10.5f * s, cursorY + 25f * s)
-            arrowPath.lineTo(cursorX + 14f * s, cursorY + 23.2f * s)
-            arrowPath.lineTo(cursorX + 9.5f * s, cursorY + 15.2f * s)
-            arrowPath.lineTo(cursorX + 16.5f * s, cursorY + 15.2f * s)
-            arrowPath.close()
-
-            canvas.drawPath(arrowPath, arrowFillPaint)
-            canvas.drawPath(arrowPath, arrowStrokePaint)
+            // Draw Coji-style circular translucent TV cursor
+            val radius = (if (okPressed) 12.5f else 15f) * density
+            canvas.drawCircle(cursorX, cursorY, radius + 1.5f * density, cursorShadowPaint)
+            canvas.drawCircle(cursorX, cursorY, radius, cursorFillPaint)
+            canvas.drawCircle(cursorX, cursorY, radius, cursorRingPaint)
+            canvas.drawCircle(cursorX, cursorY, 3.2f * density, cursorCenterDotPaint)
         }
     }
 
