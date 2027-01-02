@@ -14,6 +14,8 @@ import android.webkit.WebSettings
 import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.webkit.WebSettingsCompat
+import androidx.webkit.WebViewFeature
 import com.litetv.browser.data.PrefsManager
 import java.util.Locale
 
@@ -27,7 +29,6 @@ class BrowserController(
         fun onPageStarted(url: String)
         fun onPageFinished(url: String, title: String)
         fun onProgressChanged(progress: Int)
-        fun onVideoStreamDetected(videoUrl: String)
         fun onDownloadRequested(url: String, userAgent: String, contentDisposition: String?, mimeType: String?)
         fun onShowFullscreenVideo(view: View, callback: WebChromeClient.CustomViewCallback)
         fun onHideFullscreenVideo()
@@ -56,6 +57,7 @@ class BrowserController(
             cacheMode = if (prefs.incognitoMode) WebSettings.LOAD_NO_CACHE else WebSettings.LOAD_DEFAULT
             userAgentString = resolveUserAgent(prefs.desktopMode)
         }
+        applyDarkWebMode(webView, prefs.darkWebMode)
 
         CookieManager.getInstance().apply {
             setAcceptCookie(!prefs.incognitoMode)
@@ -77,6 +79,7 @@ class BrowserController(
                     return true
                 }
                 if (prefs.adBlockEnabled && adBlocker.isAd(url)) {
+                    prefs.incrementBlockedAds()
                     return true
                 }
                 if (prefs.blockPopupsEnabled && !request.hasGesture() && request.isRedirect && isCrossOrigin(currentUrl, url)) {
@@ -91,10 +94,8 @@ class BrowserController(
             ): WebResourceResponse? {
                 val url = request.url?.toString() ?: return null
                 if (prefs.adBlockEnabled && !request.isForMainFrame && adBlocker.isAd(url)) {
+                    prefs.incrementBlockedAds()
                     return adBlocker.createEmptyResponse()
-                }
-                if (isDirectVideoStream(url)) {
-                    listener.onVideoStreamDetected(url)
                 }
                 return super.shouldInterceptRequest(view, request)
             }
@@ -141,6 +142,12 @@ class BrowserController(
         webView.settings.javaScriptCanOpenWindowsAutomatically = !blockPopups
     }
 
+    fun applyDarkWebMode(webView: WebView, enabled: Boolean) {
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
+            WebSettingsCompat.setAlgorithmicDarkeningAllowed(webView.settings, enabled)
+        }
+    }
+
     fun normalizeInputToUrl(rawInput: String): String {
         val text = rawInput.trim()
         if (text.isEmpty()) return "https://www.google.com"
@@ -173,12 +180,6 @@ class BrowserController(
 
     private fun resolveUserAgent(desktop: Boolean): String =
         if (desktop) DESKTOP_UA else MOBILE_UA
-
-    private fun isDirectVideoStream(url: String): Boolean {
-        val lower = url.lowercase(Locale.US)
-        val path = lower.substringBefore('?')
-        return path.endsWith(".m3u8") || path.endsWith(".mp4") || path.endsWith(".mpd")
-    }
 
     companion object {
         private const val MOBILE_UA =

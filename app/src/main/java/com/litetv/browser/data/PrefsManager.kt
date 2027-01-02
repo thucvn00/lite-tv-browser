@@ -31,6 +31,10 @@ class PrefsManager(context: Context) {
         get() = prefs.getBoolean(KEY_DESKTOP_MODE, false)
         set(value) = prefs.edit().putBoolean(KEY_DESKTOP_MODE, value).apply()
 
+    var darkWebMode: Boolean
+        get() = prefs.getBoolean(KEY_DARK_WEB_MODE, false)
+        set(value) = prefs.edit().putBoolean(KEY_DARK_WEB_MODE, value).apply()
+
     var incognitoMode: Boolean
         get() = prefs.getBoolean(KEY_INCOGNITO, false)
         set(value) = prefs.edit().putBoolean(KEY_INCOGNITO, value).apply()
@@ -41,14 +45,55 @@ class PrefsManager(context: Context) {
 
     var cursorSpeedMultiplier: Float
         get() = prefs.getFloat(KEY_CURSOR_SPEED, 1.0f)
-        set(value) = prefs.edit().putFloat(KEY_CURSOR_SPEED, value.coerceIn(0.6f, 2.0f)).apply()
+        set(value) = prefs.edit().putFloat(KEY_CURSOR_SPEED, value.coerceIn(0.5f, 2.0f)).apply()
+
+    var grabSpeedMultiplier: Float
+        get() = prefs.getFloat(KEY_GRAB_SPEED, 1.0f)
+        set(value) = prefs.edit().putFloat(KEY_GRAB_SPEED, value.coerceIn(0.5f, 2.0f)).apply()
+
+    var grabModeEnabled: Boolean
+        get() = prefs.getBoolean(KEY_GRAB_ENABLED, true)
+        set(value) = prefs.edit().putBoolean(KEY_GRAB_ENABLED, value).apply()
+
+    // 0 = CENTER_CROP (Đầy màn hình), 1 = FIT_CENTER (Vừa khung), 2 = FIT_XY (Khít 16:9)
+    var wallpaperScaleMode: Int
+        get() = prefs.getInt(KEY_WALLPAPER_SCALE, 0)
+        set(value) = prefs.edit().putInt(KEY_WALLPAPER_SCALE, value.coerceIn(0, 2)).apply()
+
+    // Focal position in percent (0f..100f, default 50f = centered)
+    var wallpaperPosX: Float
+        get() = prefs.getFloat(KEY_WALLPAPER_POS_X, 50f)
+        set(value) = prefs.edit().putFloat(KEY_WALLPAPER_POS_X, value.coerceIn(0f, 100f)).apply()
+
+    var wallpaperPosY: Float
+        get() = prefs.getFloat(KEY_WALLPAPER_POS_Y, 50f)
+        set(value) = prefs.edit().putFloat(KEY_WALLPAPER_POS_Y, value.coerceIn(0f, 100f)).apply()
+
+    // Wallpaper brightness 20..100 (100 = full bright, 20 = heavily dimmed)
+    var wallpaperBrightness: Int
+        get() = prefs.getInt(KEY_WALLPAPER_BRIGHTNESS, 55)
+        set(value) = prefs.edit().putInt(KEY_WALLPAPER_BRIGHTNESS, value.coerceIn(20, 100)).apply()
 
     var lastAdblockUpdateMs: Long
         get() = prefs.getLong(KEY_ADBLOCK_UPDATED, 0L)
         set(value) = prefs.edit().putLong(KEY_ADBLOCK_UPDATED, value).apply()
 
+    var lastVisitedUrl: String?
+        get() = prefs.getString(KEY_LAST_URL, null)
+        set(value) = prefs.edit().putString(KEY_LAST_URL, value).apply()
+
+    val blockedAdsCount: Long
+        get() = prefs.getLong(KEY_BLOCKED_ADS_COUNT, 0L)
+
+    fun incrementBlockedAds() {
+        val next = blockedAdsCount + 1L
+        prefs.edit().putLong(KEY_BLOCKED_ADS_COUNT, next).apply()
+    }
+
+    // --- Bookmarks ---
+
     fun getBookmarks(): MutableList<Bookmark> {
-        val raw = prefs.getString(KEY_BOOKMARKS, null) ?: return defaultBookmarks()
+        val raw = prefs.getString(KEY_BOOKMARKS, null) ?: return mutableListOf()
         return try {
             val arr = JSONArray(raw)
             val result = mutableListOf<Bookmark>()
@@ -62,9 +107,9 @@ class PrefsManager(context: Context) {
                     )
                 )
             }
-            if (result.isEmpty()) defaultBookmarks() else result
+            result
         } catch (_: Exception) {
-            defaultBookmarks()
+            mutableListOf()
         }
     }
 
@@ -101,23 +146,81 @@ class PrefsManager(context: Context) {
         return getBookmarks().any { it.url.equals(url, ignoreCase = true) }
     }
 
-    private fun defaultBookmarks(): MutableList<Bookmark> = mutableListOf(
-        Bookmark("YouTube", "https://m.youtube.com", 0xFFDC2626.toInt()),
-        Bookmark("Facebook", "https://m.facebook.com", 0xFF1877F2.toInt()),
-        Bookmark("Google", "https://www.google.com", 0xFF2563EB.toInt()),
-        Bookmark("VnExpress", "https://vnexpress.net", 0xFF9F1239.toInt()),
-        Bookmark("Dân Trí", "https://dantri.com.vn", 0xFF15803D.toInt()),
-        Bookmark("Tuổi Trẻ", "https://tuoitre.vn", 0xFF0284C7.toInt())
-    )
+    // --- Browsing History (capped at 100 entries for 2GB RAM efficiency) ---
+
+    fun getHistory(): MutableList<HistoryItem> {
+        val raw = prefs.getString(KEY_HISTORY, null) ?: return mutableListOf()
+        return try {
+            val arr = JSONArray(raw)
+            val result = mutableListOf<HistoryItem>()
+            for (i in 0 until arr.length()) {
+                val obj = arr.getJSONObject(i)
+                result.add(
+                    HistoryItem(
+                        title = obj.optString("title", ""),
+                        url = obj.getString("url"),
+                        timestamp = obj.optLong("ts", 0L)
+                    )
+                )
+            }
+            result
+        } catch (_: Exception) {
+            mutableListOf()
+        }
+    }
+
+    fun addHistory(title: String, url: String) {
+        if (incognitoMode || url.isBlank() || url == "about:blank") return
+        val list = getHistory()
+        list.removeAll { it.url.equals(url, ignoreCase = true) }
+        list.add(0, HistoryItem(title.ifBlank { url }, url, System.currentTimeMillis()))
+        val trimmed = if (list.size > MAX_HISTORY_ITEMS) list.subList(0, MAX_HISTORY_ITEMS) else list
+        saveHistory(trimmed)
+    }
+
+    fun removeHistoryItem(url: String) {
+        val list = getHistory()
+        list.removeAll { it.url.equals(url, ignoreCase = true) }
+        saveHistory(list)
+    }
+
+    fun clearHistory() {
+        prefs.edit().remove(KEY_HISTORY).apply()
+    }
+
+    private fun saveHistory(list: List<HistoryItem>) {
+        val arr = JSONArray()
+        for (item in list) {
+            arr.put(
+                JSONObject().apply {
+                    put("title", item.title)
+                    put("url", item.url)
+                    put("ts", item.timestamp)
+                }
+            )
+        }
+        prefs.edit().putString(KEY_HISTORY, arr.toString()).apply()
+    }
 
     companion object {
+        private const val MAX_HISTORY_ITEMS = 100
         private const val KEY_ADBLOCK = "adblock_enabled"
         private const val KEY_BLOCK_POPUPS = "block_popups_enabled"
         private const val KEY_DESKTOP_MODE = "desktop_mode"
+        private const val KEY_DARK_WEB_MODE = "dark_web_mode"
         private const val KEY_INCOGNITO = "incognito_mode"
         private const val KEY_SEARCH_ENGINE = "search_engine"
         private const val KEY_CURSOR_SPEED = "cursor_speed"
+        private const val KEY_GRAB_SPEED = "grab_speed"
+        private const val KEY_GRAB_ENABLED = "grab_enabled"
+        private const val KEY_WALLPAPER_SCALE = "wallpaper_scale_mode"
+        private const val KEY_WALLPAPER_POS_X = "wallpaper_pos_x"
+        private const val KEY_WALLPAPER_POS_Y = "wallpaper_pos_y"
+        private const val KEY_WALLPAPER_BRIGHTNESS = "wallpaper_brightness"
         private const val KEY_BOOKMARKS = "bookmarks_json"
+        private const val KEY_HISTORY = "history_json"
         private const val KEY_ADBLOCK_UPDATED = "adblock_updated_ms"
+        private const val KEY_LAST_URL = "last_visited_url"
+        private const val KEY_BLOCKED_ADS_COUNT = "blocked_ads_count"
     }
 }

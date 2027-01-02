@@ -33,6 +33,11 @@ class CursorLayout @JvmOverloads constructor(
 ) : FrameLayout(context, attrs, defStyleAttr) {
 
     var targetWebView: WebView? = null
+    var fullscreenTargetView: View? = null
+
+    private val activeTouchTarget: View?
+        get() = fullscreenTargetView ?: targetWebView
+
     var cursorEnabled: Boolean = false
         set(value) {
             field = value
@@ -44,8 +49,21 @@ class CursorLayout @JvmOverloads constructor(
         }
 
     var speedMultiplier: Float = 1.0f
+    var grabSpeedMultiplier: Float = 1.0f
+    var grabFeatureEnabled: Boolean = true
+        set(value) {
+            field = value
+            if (!value) exitGrabMode()
+        }
     var onGrabModeChanged: ((Boolean) -> Unit)? = null
     var onTopEdgeReached: (() -> Unit)? = null
+
+    fun setAccentColor(color: Int) {
+        cursorCenterDotPaint.color = color
+        grabRingPaint.color = color
+        grabFillPaint.color = (color and 0x00FFFFFF) or (0xCC shl 24)
+        invalidate()
+    }
 
     private var cursorX: Float = 0f
     private var cursorY: Float = 0f
@@ -76,7 +94,7 @@ class CursorLayout @JvmOverloads constructor(
 
     private val handler = Handler(Looper.getMainLooper())
     private val longPressRunnable = Runnable {
-        if (okPressed && cursorEnabled && !isGrabMode) {
+        if (okPressed && cursorEnabled && grabFeatureEnabled && !isGrabMode) {
             enterGrabMode()
         }
     }
@@ -119,7 +137,7 @@ class CursorLayout @JvmOverloads constructor(
             if (!cursorEnabled || (!dirUp && !dirDown && !dirLeft && !dirRight)) {
                 isTicking = false
                 holdFrames = 0
-                endTouchDragStroke()
+                if (!isGrabMode) endTouchDragStroke()
                 return
             }
 
@@ -133,7 +151,7 @@ class CursorLayout @JvmOverloads constructor(
 
             if (isGrabMode) {
                 if (okPressed) draggedDuringHold = true
-                val scrollSpeed = (BASE_GRAB_SPEED + (holdFrames.coerceAtMost(35) * 0.45f)) * speedMultiplier * dt
+                val scrollSpeed = (BASE_GRAB_SPEED + (holdFrames.coerceAtMost(35) * 0.45f)) * grabSpeedMultiplier * dt
                 performGrabDrag(dxDir * scrollSpeed, dyDir * scrollSpeed)
             } else {
                 val cursorSpeed = (BASE_CURSOR_SPEED + (holdFrames.coerceAtMost(30) * 0.55f)) * speedMultiplier * dt
@@ -231,7 +249,7 @@ class CursorLayout @JvmOverloads constructor(
             return true
         } else if (action == KeyEvent.ACTION_UP) {
             setter(false)
-            if (!dirUp && !dirDown && !dirLeft && !dirRight) {
+            if (!isGrabMode && !dirUp && !dirDown && !dirLeft && !dirRight) {
                 endTouchDragStroke()
             }
             return true
@@ -261,8 +279,27 @@ class CursorLayout @JvmOverloads constructor(
     private fun enterGrabMode() {
         isGrabMode = true
         grabLatched = false
+        beginFingerHoldAtCursor()
         onGrabModeChanged?.invoke(true)
         invalidate()
+    }
+
+    private fun beginFingerHoldAtCursor() {
+        val target = activeTouchTarget ?: return
+        val w = target.width.toFloat()
+        val h = target.height.toFloat()
+        if (w <= 0f || h <= 0f || touchDragActive) return
+
+        val now = SystemClock.uptimeMillis()
+        touchDownTime = now
+        touchDragX = cursorX.coerceIn(48f, (w - 48f).coerceAtLeast(48f))
+        touchDragY = cursorY.coerceIn(48f, (h - 48f).coerceAtLeast(48f))
+        val downEvent = MotionEvent.obtain(
+            touchDownTime, now, MotionEvent.ACTION_DOWN, touchDragX, touchDragY, 0
+        ).apply { source = InputDevice.SOURCE_TOUCHSCREEN }
+        target.dispatchTouchEvent(downEvent)
+        downEvent.recycle()
+        touchDragActive = true
     }
 
     fun exitGrabMode() {
@@ -283,16 +320,18 @@ class CursorLayout @JvmOverloads constructor(
         val nextX = (cursorX + dx).coerceIn(0f, w)
         val nextY = (cursorY + dy).coerceIn(0f, h)
 
-        // Auto-scroll when pushing against top/bottom screen edge
-        val edgeMargin = 28f
-        if (dy > 0 && nextY >= h - edgeMargin) {
-            targetWebView?.scrollBy(0, (dy * 1.4f).toInt())
-        } else if (dy < 0 && nextY <= edgeMargin) {
-            val webView = targetWebView
-            if (webView != null && webView.scrollY > 0) {
-                webView.scrollBy(0, (dy * 1.4f).toInt())
-            } else if (abs(dy) > 2f && holdFrames > 8) {
-                onTopEdgeReached?.invoke()
+        // Auto-scroll when pushing against top/bottom screen edge (only when not in fullscreen video)
+        if (fullscreenTargetView == null) {
+            val edgeMargin = 28f
+            if (dy > 0 && nextY >= h - edgeMargin) {
+                targetWebView?.scrollBy(0, (dy * 1.4f).toInt())
+            } else if (dy < 0 && nextY <= edgeMargin) {
+                val webView = targetWebView
+                if (webView != null && webView.scrollY > 0) {
+                    webView.scrollBy(0, (dy * 1.4f).toInt())
+                } else if (abs(dy) > 2f && holdFrames > 8) {
+                    onTopEdgeReached?.invoke()
+                }
             }
         }
 
@@ -305,9 +344,9 @@ class CursorLayout @JvmOverloads constructor(
      * (like Facebook feed, comments, news articles) scroll smoothly in all 4 directions.
      */
     private fun performGrabDrag(scrollDx: Float, scrollDy: Float) {
-        val webView = targetWebView ?: return
-        val w = webView.width.toFloat()
-        val h = webView.height.toFloat()
+        val target = activeTouchTarget ?: return
+        val w = target.width.toFloat()
+        val h = target.height.toFloat()
         if (w <= 0f || h <= 0f) return
 
         val now = SystemClock.uptimeMillis()
@@ -318,7 +357,7 @@ class CursorLayout @JvmOverloads constructor(
             val downEvent = MotionEvent.obtain(
                 touchDownTime, now, MotionEvent.ACTION_DOWN, touchDragX, touchDragY, 0
             ).apply { source = InputDevice.SOURCE_TOUCHSCREEN }
-            webView.dispatchTouchEvent(downEvent)
+            target.dispatchTouchEvent(downEvent)
             downEvent.recycle()
             touchDragActive = true
         }
@@ -330,10 +369,10 @@ class CursorLayout @JvmOverloads constructor(
         val moveEvent = MotionEvent.obtain(
             touchDownTime, now, MotionEvent.ACTION_MOVE, touchDragX, touchDragY, 0
         ).apply { source = InputDevice.SOURCE_TOUCHSCREEN }
-        webView.dispatchTouchEvent(moveEvent)
+        target.dispatchTouchEvent(moveEvent)
         moveEvent.recycle()
 
-        // If synthetic finger nears WebView bounds, seamlessly lift and re-anchor at center
+        // If synthetic finger nears target bounds, seamlessly lift and re-anchor at center
         val safeMargin = 96f
         if (touchDragX < safeMargin || touchDragX > w - safeMargin ||
             touchDragY < safeMargin || touchDragY > h - safeMargin
@@ -344,22 +383,22 @@ class CursorLayout @JvmOverloads constructor(
 
     private fun endTouchDragStroke() {
         if (!touchDragActive) return
-        val webView = targetWebView
-        if (webView != null) {
+        val target = activeTouchTarget
+        if (target != null) {
             val now = SystemClock.uptimeMillis()
             val upEvent = MotionEvent.obtain(
                 touchDownTime, now, MotionEvent.ACTION_UP, touchDragX, touchDragY, 0
             ).apply { source = InputDevice.SOURCE_TOUCHSCREEN }
-            webView.dispatchTouchEvent(upEvent)
+            target.dispatchTouchEvent(upEvent)
             upEvent.recycle()
         }
         touchDragActive = false
     }
 
     private fun dispatchTapAtCursor() {
-        val webView = targetWebView ?: return
-        val x = cursorX.coerceIn(0f, webView.width.toFloat())
-        val y = cursorY.coerceIn(0f, webView.height.toFloat())
+        val target = activeTouchTarget ?: return
+        val x = cursorX.coerceIn(0f, target.width.toFloat())
+        val y = cursorY.coerceIn(0f, target.height.toFloat())
         val downTime = SystemClock.uptimeMillis()
 
         val down = MotionEvent.obtain(downTime, downTime, MotionEvent.ACTION_DOWN, x, y, 0).apply {
@@ -368,8 +407,8 @@ class CursorLayout @JvmOverloads constructor(
         val up = MotionEvent.obtain(downTime, downTime + 45, MotionEvent.ACTION_UP, x, y, 0).apply {
             source = InputDevice.SOURCE_TOUCHSCREEN
         }
-        webView.dispatchTouchEvent(down)
-        webView.dispatchTouchEvent(up)
+        target.dispatchTouchEvent(down)
+        target.dispatchTouchEvent(up)
         down.recycle()
         up.recycle()
     }
